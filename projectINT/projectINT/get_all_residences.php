@@ -17,7 +17,7 @@ if ($mysqli->connect_error) {
 
 // Define query
 $sql = "SELECT 
-            residence AS name, 
+            residence_name AS name, 
             total_available, 
             male_available, 
             female_available, 

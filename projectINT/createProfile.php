@@ -142,23 +142,37 @@
         }
 
         if ($_SERVER["REQUEST_METHOD"] == "POST") {
-            $name = $_POST['name'];
-            $email = $_POST['email'];
-            $password = password_hash($_POST['password'], PASSWORD_DEFAULT);
-            $gender = $_POST['gender'];
-            $course = $_POST['course'];
-            $year_study = $_POST['year'];
-            $studentNo = $_POST['studentNo'];
-            $bursary = $_POST['bursary'];
+            $name = trim($_POST['name'] ?? '');
+            $email = trim($_POST['email'] ?? '');
+            $passwordPlain = $_POST['password'] ?? '';
+            $confirm = $_POST['confirm_password'] ?? '';
+            $gender = $_POST['gender'] ?? '';
+            $course = $_POST['course'] ?? '';
+            $year_study = $_POST['year'] ?? '';
+            $studentNo = $_POST['studentNo'] ?? '';
+            $bursary = $_POST['bursary'] ?? '';
 
-            $sql = "INSERT INTO user_profile (name, email, password, gender, course, year_study, studentNo, bursary)
-                    VALUES ('$name', '$email', '$password', '$gender', '$course', '$year_study', '$studentNo', '$bursary')";
-
-            if ($conn->query($sql) === TRUE) {
-                echo "<script>alert('Profile created successfully! Redirecting to login...'); window.location.href = 'login.html';</script>";
-                //exit(); // Prevent further HTML output
+            if ($passwordPlain !== $confirm) {
+                echo "<script>alert('Passwords do not match.'); window.history.back();</script>";
+            } else if (strlen($passwordPlain) < 8) {
+                echo "<script>alert('Password must be at least 8 characters.'); window.history.back();</script>";
             } else {
-                echo "Error: " . $sql . "<br>" . $conn->error;
+                $password = password_hash($passwordPlain, PASSWORD_DEFAULT);
+
+                $stmt = $conn->prepare("INSERT INTO user_profile (name, email, password, gender, course, year_study, studentNo, bursary) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+                if (!$stmt) {
+                    $safeErr = htmlspecialchars($conn->error);
+                    echo "<script>alert('Failed to prepare statement: {$safeErr}');</script>";
+                } else {
+                    $stmt->bind_param("ssssssss", $name, $email, $password, $gender, $course, $year_study, $studentNo, $bursary);
+                    if ($stmt->execute()) {
+                        echo "<script>alert('Profile created successfully! Redirecting to login...'); window.location.href = 'index.php';</script>";
+                    } else {
+                        $safeErr = htmlspecialchars($stmt->error);
+                        echo "<script>alert('Error creating profile: {$safeErr}');</script>";
+                    }
+                    $stmt->close();
+                }
             }
 
             $conn->close();

@@ -22,29 +22,39 @@ try {
 
 // Handle form submission
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $name             = $_POST['name'];
-    $email            = $_POST['email'];
-    $password         = $_POST['password'];
-    $confirm_password = $_POST['confirm_password'];
-    $gender           = $_POST['gender'];
-    $course           = $_POST['course'];
-    $year             = $_POST['year'];
-    $studentNo        = $_POST['studentNo'];
-    $bursary          = $_POST['bursary'];
+    $name             = trim($_POST['name'] ?? '');
+    $email            = trim($_POST['email'] ?? '');
+    $password         = $_POST['password'] ?? '';
+    $confirm_password = $_POST['confirm_password'] ?? '';
+    $gender           = $_POST['gender'] ?? '';
+    $course           = $_POST['course'] ?? '';
+    $year             = $_POST['year'] ?? '';
+    $studentNo        = $_POST['studentNo'] ?? '';
+    $bursary          = $_POST['bursary'] ?? '';
 
-    // Basic validation (as before)...
+    // Server-side validation
+    if ($password !== $confirm_password) {
+        echo "<script>alert('Passwords do not match.'); window.history.back();</script>";
+        exit();
+    }
 
-    // ⚠️ Storing password directly (INSECURE – only for development/testing)
-    // $password = password_hash($password, PASSWORD_DEFAULT); // Removed
+    if (strlen($password) < 8) {
+        echo "<script>alert('Password must be at least 8 characters.'); window.history.back();</script>";
+        exit();
+    }
+
+    // Hash password securely
+    $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
     $stmt = $conn->prepare("INSERT INTO user_profile (name, email, password, gender, course, year_study, studentNo, bursary) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-    $stmt->bind_param("ssssssss", $name, $email, $password, $gender, $course, $year, $studentNo, $bursary);
+    $stmt->bind_param("ssssssss", $name, $email, $hashedPassword, $gender, $course, $year, $studentNo, $bursary);
 
     if ($stmt->execute()) {
-        echo "<script>alert('Profile created successfully! Redirecting to login...'); window.location.href = 'login.html';</script>";
+        echo "<script>alert('Profile created successfully! Redirecting to login...'); window.location.href = 'index.php';</script>";
         exit();
     } else {
-        echo "<script>alert('Error creating profile.'); window.location.href = 'createProfile.php';</script>";
+        $safeError = htmlspecialchars($stmt->error);
+        echo "<script>alert('Error creating profile: {$safeError}'); window.location.href = 'createProfile.php';</script>";
         exit();
     }
 
